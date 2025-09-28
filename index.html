@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Lines Follow Cursor</title>
+</head>
+<body class="m-0 p-0 overflow-hidden touch-none select-none" style="margin:0; padding:0; overflow:hidden;">
+  <svg id="svg" style="display:block; width:100%; height:100%;" xmlns="http://www.w3.org/2000/svg">
+  </svg>
+
+  <script>
+    const svg = document.getElementById("svg");
+    
+    // Detect dark/light mode preference
+    const isDarkMode = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const bgColor = isDarkMode ? "#000000" : "#ffffff";
+    const lineColor = isDarkMode ? "#ffffff" : "#000000";
+
+    // Update body and SVG background
+    document.body.style.backgroundColor = bgColor;
+    svg.style.backgroundColor = bgColor;
+
+    function setupSVG() {
+      svg.setAttribute('width', window.innerWidth);
+      svg.setAttribute('height', window.innerHeight);
+      svg.setAttribute('viewBox', `0 0 ${window.innerWidth} ${window.innerHeight}`);
+    }
+
+    // Controls line density/number
+    const isMobile = window.innerWidth < 768;
+    const margin = isMobile ? 40 : 60;
+    const desiredSpacing = isMobile ? 18 : 12;
+    
+    let lines = [];
+    let cursor = { 
+      x: window.innerWidth / 2, 
+      y: window.innerHeight / 2 
+    };
+
+    function createLines() {
+      svg.innerHTML = '';
+      lines = [];
+      
+      const availableWidth = window.innerWidth - (margin * 2);
+      const availableHeight = window.innerHeight - (margin * 2);
+      
+      const cols = Math.floor(availableWidth / desiredSpacing) + 1;
+      const rows = Math.floor(availableHeight / desiredSpacing) + 1;
+      
+      const spacingX = availableWidth / Math.max(cols - 1, 1);
+      const spacingY = availableHeight / Math.max(rows - 1, 1);
+
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+          const centerX = margin + (col * spacingX);
+          const centerY = margin + (row * spacingY);
+          
+          const line1 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line1.setAttribute('stroke-width', isMobile ? '1.5' : '2');
+          line1.setAttribute('stroke-linecap', 'round');
+          line1.setAttribute('stroke', lineColor);
+          
+          const line2 = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line2.setAttribute('stroke-width', isMobile ? '1.5' : '2');
+          line2.setAttribute('stroke-linecap', 'round');
+          line2.setAttribute('stroke', lineColor);
+          
+          svg.appendChild(line1);
+          svg.appendChild(line2);
+          
+          lines.push({
+            element1: line1,
+            element2: line2,
+            centerX: centerX,
+            centerY: centerY,
+            currentAngle1: 0,
+            currentAngle2: Math.PI
+          });
+        }
+      }
+    }
+
+    // Mouse events
+    window.addEventListener("mousemove", (e) => {
+      cursor.x = e.clientX;
+      cursor.y = e.clientY;
+    });
+
+    // Touch events
+    window.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      const touch = e.touches[0];
+      cursor.x = touch.clientX;
+      cursor.y = touch.clientY;
+    });
+
+    // Resize handler
+    window.addEventListener("resize", () => {
+      setupSVG();
+      createLines();
+    });
+
+    function animate() {
+      lines.forEach(line => {
+        const targetAngle = Math.atan2(cursor.y - line.centerY, cursor.x - line.centerX);
+        
+        // Instant rotation - no lerp factor
+        line.currentAngle1 = targetAngle;
+        line.currentAngle2 = targetAngle + Math.PI;
+        
+        const halfLineLength = desiredSpacing * (isMobile ? 0.35 : 0.4);
+        
+        // Update line positions
+        const dx1 = Math.cos(line.currentAngle1) * halfLineLength;
+        const dy1 = Math.sin(line.currentAngle1) * halfLineLength;
+        
+        line.element1.setAttribute('x1', line.centerX);
+        line.element1.setAttribute('y1', line.centerY);
+        line.element1.setAttribute('x2', line.centerX + dx1);
+        line.element1.setAttribute('y2', line.centerY + dy1);
+        
+        const dx2 = Math.cos(line.currentAngle2) * halfLineLength;
+        const dy2 = Math.sin(line.currentAngle2) * halfLineLength;
+        
+        line.element2.setAttribute('x1', line.centerX);
+        line.element2.setAttribute('y1', line.centerY);
+        line.element2.setAttribute('x2', line.centerX + dx2);
+        line.element2.setAttribute('y2', line.centerY + dy2);
+      });
+
+      requestAnimationFrame(animate);
+    }
+
+    setupSVG();
+    createLines();
+    animate();
+  </script>
+</body>
+</html>
+
+        
+        
